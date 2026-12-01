@@ -133,7 +133,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
 import org.lunaris.dolby.domain.models.BandGain
@@ -171,7 +170,7 @@ enum class EqualizerViewMode {
 @Composable
 fun EqualizerScreen(
     viewModel: EqualizerViewModel,
-    navController: NavController,
+    navController: DolbyNavigator,
     bottomPadding: Dp = 0.dp,
 ) {
     val uiState by viewModel.uiState.collectAsState()

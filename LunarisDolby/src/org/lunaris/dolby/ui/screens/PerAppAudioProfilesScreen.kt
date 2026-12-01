@@ -76,7 +76,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
 import org.lunaris.dolby.data.AppInfo
@@ -103,7 +102,7 @@ import org.lunaris.dolby.utils.rememberHapticFeedback
 @Composable
 fun PerAppAudioProfilesScreen(
     viewModel: AppProfileViewModel,
-    navController: NavController
+    navController: DolbyNavigator
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()

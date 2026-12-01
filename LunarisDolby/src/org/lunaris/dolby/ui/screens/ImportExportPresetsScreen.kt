@@ -73,7 +73,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
 import org.lunaris.dolby.data.PresetExportManager
@@ -95,7 +94,7 @@ import org.lunaris.dolby.utils.ToastHelper
 @Composable
 fun ImportExportPresetsScreen(
     viewModel: EqualizerViewModel,
-    navController: NavController
+    navController: DolbyNavigator
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

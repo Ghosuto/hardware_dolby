@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import org.lunaris.dolby.R
 import org.lunaris.dolby.domain.models.DolbyUiState
 import org.lunaris.dolby.ui.components.AppProfileSettingsCard
@@ -64,7 +63,7 @@ import org.lunaris.dolby.ui.viewmodel.DolbyViewModel
 @Composable
 fun LunarisDolbyScreen(
     viewModel: DolbyViewModel,
-    navController: NavController,
+    navController: DolbyNavigator,
     bottomPadding: Dp = 0.dp,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -193,7 +192,7 @@ private fun ModernDolbySettingsContent(
     state: DolbyUiState.Success,
     listState: LazyListState,
     viewModel: DolbyViewModel,
-    navController: NavController,
+    navController: DolbyNavigator,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
