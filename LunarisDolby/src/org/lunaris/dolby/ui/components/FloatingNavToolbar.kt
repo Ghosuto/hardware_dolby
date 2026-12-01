@@ -18,12 +18,13 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,12 +36,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -64,6 +67,8 @@ import org.lunaris.dolby.R
 import org.lunaris.dolby.utils.HapticFeedbackHelper
 import org.lunaris.dolby.utils.rememberHapticFeedback
 
+private val PillRoutes = listOf("settings", "equalizer")
+
 @Composable
 fun FloatingNavToolbar(
     currentRoute: String,
@@ -72,8 +77,7 @@ fun FloatingNavToolbar(
 ) {
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
-    val routes = listOf("settings", "equalizer", "advanced")
-    val selectedIndex = routes.indexOf(currentRoute).coerceAtLeast(0)
+    val selectedIndex = PillRoutes.indexOf(currentRoute)
 
     Surface(
         modifier = modifier
@@ -81,8 +85,7 @@ fun FloatingNavToolbar(
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         shape = RoundedCornerShape(34.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shadowElevation = 6.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 3.dp,
     ) {
         Row(
@@ -92,22 +95,13 @@ fun FloatingNavToolbar(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            routes.forEachIndexed { index, route ->
-                val selected = selectedIndex == index
+            PillRoutes.forEachIndexed { index, route ->
                 NavToolbarItem(
-                    icon = when (route) {
-                        "equalizer" -> Icons.Rounded.GraphicEq
-                        "advanced" -> Icons.Rounded.Tune
-                        else -> Icons.Rounded.Home
-                    },
+                    icon = if (route == "equalizer") Icons.Rounded.GraphicEq else Icons.Rounded.Home,
                     label = stringResource(
-                        when (route) {
-                            "equalizer" -> R.string.equalizer
-                            "advanced" -> R.string.advanced
-                            else -> R.string.home
-                        }
+                        if (route == "equalizer") R.string.equalizer else R.string.home
                     ),
-                    selected = selected,
+                    selected = selectedIndex == index,
                     onClick = {
                         if (route != currentRoute) {
                             scope.launch {
@@ -119,6 +113,77 @@ fun FloatingNavToolbar(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun SettingsCookieButton(
+    currentRoute: String,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = rememberHapticFeedback()
+    val scope = rememberCoroutineScope()
+    val route = "advanced"
+    val selected = currentRoute == route
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "settings_cookie_press",
+    )
+    val container by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "settings_cookie_container",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "settings_cookie_content",
+    )
+
+    Box(
+        modifier = modifier
+            .size(58.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(MaterialShapes.Cookie9Sided.toShape())
+            .background(container)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = {
+                    if (!selected) {
+                        scope.launch {
+                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK)
+                        }
+                        onNavigate(route)
+                    }
+                },
+            )
+            .semantics { contentDescription = "Settings" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Settings,
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 

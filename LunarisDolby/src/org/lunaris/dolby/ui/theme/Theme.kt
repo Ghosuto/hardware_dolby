@@ -21,15 +21,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -40,12 +41,24 @@ fun DolbyTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val colorScheme = when {
+    val baseScheme = when {
         dynamicColor -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> DolbyDarkColorScheme
         else -> DolbyLightColorScheme
+    }
+    val colorScheme = if (darkTheme) {
+        baseScheme.copy(
+            background = baseScheme.surfaceContainerLowest,
+            surface = baseScheme.surfaceContainerLowest,
+        )
+    } else {
+        baseScheme.copy(
+            background = baseScheme.surfaceContainerLow,
+            surface = baseScheme.surfaceContainerLow,
+            surfaceContainer = Color.White,
+        )
     }
 
     val view = LocalView.current
