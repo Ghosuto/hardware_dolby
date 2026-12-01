@@ -18,7 +18,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,7 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -81,8 +80,7 @@ fun FloatingNavToolbar(
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         shape = RoundedCornerShape(34.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shadowElevation = 6.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 3.dp,
     ) {
         Row(
@@ -97,7 +95,7 @@ fun FloatingNavToolbar(
                 NavToolbarItem(
                     icon = when (route) {
                         "equalizer" -> Icons.Rounded.GraphicEq
-                        "advanced" -> Icons.Rounded.Tune
+                        "advanced" -> Icons.Rounded.Settings
                         else -> Icons.Rounded.Home
                     },
                     label = stringResource(

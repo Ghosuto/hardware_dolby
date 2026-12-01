@@ -10,14 +10,12 @@ package org.lunaris.dolby.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +43,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -100,21 +97,6 @@ fun InteractiveFrequencyResponseCurve(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "eq_bg_color"
     )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            isActive -> primaryColor.copy(alpha = 0.65f)
-            !isEditable -> errorColor.copy(alpha = 0.7f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "eq_border_color"
-    )
-    val borderWidth by animateDpAsState(
-        targetValue = if (isActive) 1.75.dp else 1.dp,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "eq_border_width"
-    )
-
     var draggedIndex by remember { mutableStateOf<Int?>(null) }
     var lastHapticDb by remember { mutableIntStateOf(0) }
     var dragPoints by remember(bandGains.size) {
@@ -163,7 +145,7 @@ fun InteractiveFrequencyResponseCurve(
         bandGains.map { it.gain.toFloat() }
     }
 
-    val shape = MaterialTheme.shapes.large
+    val shape = MaterialTheme.shapes.extraLarge
 
     Box(modifier = modifier) {
         Canvas(
@@ -171,11 +153,6 @@ fun InteractiveFrequencyResponseCurve(
                 .fillMaxSize()
                 .clip(shape)
                 .background(backgroundColor)
-                .border(
-                    width = borderWidth,
-                    color = borderColor,
-                    shape = shape
-                )
                 .pointerInput(isEditable, bandGains.size) {
                     if (isEditable && bandGains.size > 1) {
                         detectDragGestures(
@@ -282,40 +259,15 @@ fun InteractiveFrequencyResponseCurve(
             val centerY = vPadTop + plotH / 2f
             val halfPlotH = plotH / 2f
 
-            val gridColor = plotInkColor.copy(alpha = 0.14f)
-            val gridVerticalColor = plotInkColor.copy(alpha = 0.10f)
-            val dashEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-
-            for (step in listOf(-1f, -0.5f, 0.5f, 1f)) {
-                val y = centerY - step * halfPlotH
-                drawLine(
-                    color = gridColor,
-                    start = Offset(hPad, y),
-                    end = Offset(size.width - hPad, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-
-            drawLine(
-                color = plotInkColor.copy(alpha = 0.42f),
-                start = Offset(hPad, centerY),
-                end = Offset(size.width - hPad, centerY),
-                strokeWidth = 1.5.dp.toPx(),
-                pathEffect = dashEffect
-            )
-
             if (bandGains.size > 1 && renderedPoints.size == bandGains.size) {
                 val stepX = plotW / (bandGains.size - 1).toFloat()
 
-                bandGains.forEachIndexed { index, _ ->
-                    val x = hPad + index * stepX
-                    drawLine(
-                        color = gridVerticalColor,
-                        start = Offset(x, vPadTop),
-                        end = Offset(x, vPadTop + plotH),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                }
+                drawLine(
+                    color = plotInkColor.copy(alpha = 0.16f),
+                    start = Offset(hPad, centerY),
+                    end = Offset(size.width - hPad, centerY),
+                    strokeWidth = 1.dp.toPx()
+                )
 
                 val path = Path()
                 renderedPoints.forEachIndexed { index, gain ->
@@ -348,8 +300,9 @@ fun InteractiveFrequencyResponseCurve(
                     path = fillPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            curveColor.copy(alpha = if (isActive) 0.36f else 0.24f),
-                            curveColor.copy(alpha = 0.02f)
+                            curveColor.copy(alpha = if (isActive) 0.42f else 0.30f),
+                            tertiaryColor.copy(alpha = 0.06f),
+                            curveColor.copy(alpha = 0.01f)
                         ),
                         startY = vPadTop,
                         endY = vPadTop + plotH
@@ -359,10 +312,10 @@ fun InteractiveFrequencyResponseCurve(
                 drawPath(
                     path = path,
                     brush = Brush.horizontalGradient(
-                        colors = listOf(curveColor, tertiaryColor.takeIf { isActive } ?: curveColor, curveColor)
+                        colors = listOf(curveColor, tertiaryColor, curveColor)
                     ),
                     style = Stroke(
-                        width = if (isActive) 3.5.dp.toPx() else 2.75.dp.toPx(),
+                        width = if (isActive) 4.5.dp.toPx() else 3.5.dp.toPx(),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round
                     )
@@ -374,7 +327,7 @@ fun InteractiveFrequencyResponseCurve(
                     val y = centerY - (normalizedGain * halfPlotH)
 
                     val isBeingDragged = draggedIndex == index
-                    val baseRadius = if (bandGains.size >= 15) 4.5.dp.toPx() else 5.5.dp.toPx()
+                    val baseRadius = if (bandGains.size >= 15) 3.5.dp.toPx() else 4.5.dp.toPx()
                     val pointRadius = if (isBeingDragged) 8.dp.toPx() else baseRadius
 
                     if (isBeingDragged) {
@@ -390,12 +343,6 @@ fun InteractiveFrequencyResponseCurve(
                             center = Offset(x, y)
                         )
                     }
-
-                    drawCircle(
-                        color = backgroundColor,
-                        radius = pointRadius + 2.dp.toPx(),
-                        center = Offset(x, y)
-                    )
 
                     drawCircle(
                         color = if (isBeingDragged) primaryColor else curveColor,
@@ -512,14 +459,13 @@ fun CompactFrequencyResponseCurve(
     bandGains: List<BandGain>,
     modifier: Modifier = Modifier,
     curveColor: Color = MaterialTheme.colorScheme.primary,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    showGrid: Boolean = true
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
-    val plotInkColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val accentColor = MaterialTheme.colorScheme.tertiary
 
     Canvas(
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.extraLarge)
             .background(containerColor)
     ) {
         val hPad = 8.dp.toPx()
@@ -528,24 +474,6 @@ fun CompactFrequencyResponseCurve(
         val plotH = (size.height - vPad * 2f).coerceAtLeast(1f)
         val centerY = vPad + plotH / 2f
         val halfPlotH = plotH / 2f
-
-        if (showGrid) {
-            drawLine(
-                color = plotInkColor.copy(alpha = 0.35f),
-                start = Offset(hPad, centerY),
-                end = Offset(size.width - hPad, centerY),
-                strokeWidth = 1.dp.toPx()
-            )
-            for (step in listOf(-0.5f, 0.5f)) {
-                val y = centerY - step * halfPlotH
-                drawLine(
-                    color = plotInkColor.copy(alpha = 0.14f),
-                    start = Offset(hPad, y),
-                    end = Offset(size.width - hPad, y),
-                    strokeWidth = 0.8.dp.toPx()
-                )
-            }
-        }
 
         if (bandGains.size > 1) {
             val path = Path()
@@ -570,8 +498,8 @@ fun CompactFrequencyResponseCurve(
 
             val fillPath = Path().apply {
                 addPath(path)
-                lineTo(hPad + plotW, size.height)
-                lineTo(hPad, size.height)
+                lineTo(hPad + plotW, vPad + plotH)
+                lineTo(hPad, vPad + plotH)
                 close()
             }
 
@@ -579,17 +507,22 @@ fun CompactFrequencyResponseCurve(
                 path = fillPath,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        curveColor.copy(alpha = 0.28f),
-                        curveColor.copy(alpha = 0.02f)
-                    )
+                        curveColor.copy(alpha = 0.34f),
+                        accentColor.copy(alpha = 0.04f),
+                        Color.Transparent
+                    ),
+                    startY = vPad,
+                    endY = vPad + plotH
                 )
             )
 
             drawPath(
                 path = path,
-                color = curveColor,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(curveColor, accentColor, curveColor)
+                ),
                 style = Stroke(
-                    width = 2.5.dp.toPx(),
+                    width = 3.5.dp.toPx(),
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round
                 )

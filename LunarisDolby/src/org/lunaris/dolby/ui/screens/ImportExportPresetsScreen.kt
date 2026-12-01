@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -47,18 +48,17 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +66,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -79,8 +80,9 @@ import org.lunaris.dolby.data.PresetExportManager
 import org.lunaris.dolby.domain.models.EqualizerPreset
 import org.lunaris.dolby.domain.models.EqualizerUiState
 import org.lunaris.dolby.ui.components.CompactFrequencyResponseCurve
-import org.lunaris.dolby.ui.components.DolbyPageHeading
-import org.lunaris.dolby.ui.components.DolbyTopAppBar
+import org.lunaris.dolby.ui.components.DolbyCollapsibleHeaderScaffold
+import org.lunaris.dolby.ui.components.DolbyHeaderAction
+import org.lunaris.dolby.ui.components.DolbyHeaderActionGroup
 import org.lunaris.dolby.ui.components.ExpressiveEmptyState
 import org.lunaris.dolby.ui.components.ExpressiveLoadingState
 import org.lunaris.dolby.ui.components.ModernConfirmDialog
@@ -91,7 +93,7 @@ import org.lunaris.dolby.utils.ToastHelper
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PresetImportExportScreen(
+fun ImportExportPresetsScreen(
     viewModel: EqualizerViewModel,
     navController: NavController
 ) {
@@ -100,10 +102,6 @@ fun PresetImportExportScreen(
     val exportManager = remember { PresetExportManager(context) }
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
-    val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val isScrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
-    }
 
     var selectedPreset by remember { mutableStateOf<EqualizerPreset?>(null) }
     var showBatchExport by remember { mutableStateOf(false) }
@@ -216,47 +214,43 @@ fun PresetImportExportScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            DolbyTopAppBar(
-                title = stringResource(R.string.import_export_presets),
-                showTitle = showTitle || uiState !is EqualizerUiState.Success,
-                scrolled = isScrolled,
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = { navController.navigateUp() },
-                        modifier = Modifier.padding(start = 8.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.dolby_back)
-                        )
-                    }
-                },
-                actions = {
-                    if (userPresets.isNotEmpty()) {
-                        FilledTonalIconButton(
-                            onClick = { showBatchExport = true },
-                            modifier = Modifier.padding(end = 8.dp),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.FileDownload,
-                                contentDescription = stringResource(R.string.batch_export)
-                            )
-                        }
-                    }
+    DolbyCollapsibleHeaderScaffold(
+        title = stringResource(R.string.import_export_presets),
+        navigationIcon = {
+            IconButton(
+                onClick = { navController.navigateUp() },
+                modifier = Modifier.padding(start = 12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.dolby_back),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(25.dp),
+                    )
                 }
-            )
+            }
         },
-        containerColor = MaterialTheme.colorScheme.surface
+        actions = {
+            if (userPresets.isNotEmpty()) {
+                DolbyHeaderActionGroup(
+                    actions = listOf(
+                        DolbyHeaderAction(
+                            icon = Icons.Rounded.FileDownload,
+                            contentDescription = stringResource(R.string.batch_export),
+                            onClick = { showBatchExport = true },
+                        )
+                    )
+                )
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -270,21 +264,12 @@ fun PresetImportExportScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .navigationBarsPadding(),
-                        contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 28.dp),
+                        contentPadding = PaddingValues(start = 20.dp, top = 32.dp, end = 20.dp, bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        item(key = "heading") {
-                            DolbyPageHeading(
-                                title = stringResource(R.string.import_export_presets),
-                                subtitle = stringResource(R.string.import_export_subtitle),
-                            )
-                        }
-
                         item(key = "import_card") {
                             ModernSettingsCard(
-                                title = stringResource(R.string.import_presets),
-                                subtitle = stringResource(R.string.import_presets_description),
-                                icon = Icons.Rounded.FileDownload
+                                title = stringResource(R.string.import_presets)
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(
@@ -437,7 +422,7 @@ fun PresetImportExportScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.extraLarge,
                                     colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainer
                                     ),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                                 ) {
@@ -556,20 +541,12 @@ fun PresetImportExportScreen(
         AlertDialog(
             onDismissRequest = { showBatchExport = false },
             icon = {
-                Surface(
-                    modifier = Modifier.size(60.dp),
-                    shape = MaterialShapes.Cookie9Sided.toShape(),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.FileDownload,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Rounded.FileDownload,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
             },
             title = {
                 Text(
@@ -659,7 +636,7 @@ private fun PresetExportCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -745,7 +722,6 @@ private fun PresetExportCard(
             if (preset.bandGains.size > 1) {
                 CompactFrequencyResponseCurve(
                     bandGains = preset.bandGains,
-                    showGrid = true,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier
                         .fillMaxWidth()

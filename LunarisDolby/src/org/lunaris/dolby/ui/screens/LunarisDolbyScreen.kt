@@ -31,10 +31,8 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,8 +49,9 @@ import org.lunaris.dolby.domain.models.DolbyUiState
 import org.lunaris.dolby.ui.components.AppProfileSettingsCard
 import org.lunaris.dolby.ui.components.CreditsDialog
 import org.lunaris.dolby.ui.components.DolbyMainCard
-import org.lunaris.dolby.ui.components.DolbyPageHeading
-import org.lunaris.dolby.ui.components.DolbyTopAppBar
+import org.lunaris.dolby.ui.components.DolbyCollapsibleHeaderScaffold
+import org.lunaris.dolby.ui.components.DolbyHeaderAction
+import org.lunaris.dolby.ui.components.DolbyHeaderActionGroup
 import org.lunaris.dolby.ui.components.ExpressiveErrorState
 import org.lunaris.dolby.ui.components.ExpressiveLoadingState
 import org.lunaris.dolby.ui.components.ModernConfirmDialog
@@ -63,57 +62,71 @@ import org.lunaris.dolby.ui.viewmodel.DolbyViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ModernDolbySettingsScreen(
+fun LunarisDolbyScreen(
     viewModel: DolbyViewModel,
     navController: NavController,
     bottomPadding: Dp = 0.dp,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
-    val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val isScrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
-    }
     var showResetDialog by remember { mutableStateOf(false) }
     var showCreditsDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            DolbyTopAppBar(
-                title = stringResource(R.string.dolby_title),
-                showTitle = showTitle || uiState !is DolbyUiState.Success,
-                scrolled = isScrolled,
-                actions = {
-                    FilledTonalIconButton(
+    DolbyCollapsibleHeaderScaffold(
+        title = stringResource(R.string.dolby_title),
+        actions = {
+            DolbyHeaderActionGroup(
+                actions = listOf(
+                    DolbyHeaderAction(
+                        icon = Icons.Rounded.Info,
+                        contentDescription = stringResource(R.string.dolby_credits),
                         onClick = { showCreditsDialog = true },
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = stringResource(R.string.dolby_credits)
-                        )
-                    }
-                    FilledTonalIconButton(
+                    ),
+                    DolbyHeaderAction(
+                        icon = Icons.Rounded.RestartAlt,
+                        contentDescription = stringResource(R.string.dolby_reset_all),
                         onClick = { showResetDialog = true },
-                        modifier = Modifier.padding(end = 8.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = stringResource(R.string.dolby_reset_all)
-                        )
-                    }
-                }
+                    ),
+                )
             )
         },
+        headerContent = {
+            val success = uiState as? DolbyUiState.Success
+            if (success != null) {
+                val profileEntries = stringArrayResource(R.array.dolby_profile_entries)
+                val profileValues = stringArrayResource(R.array.dolby_profile_values)
+                val activeProfileIndex = profileValues.indexOfFirst {
+                    it.toIntOrNull() == success.settings.currentProfile
+                }
+                val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
+                val enabled = success.settings.enabled
+                val statusText = when {
+                    !enabled -> stringResource(R.string.dolby_use_lunaris)
+                    activeProfileName.isNotEmpty() -> stringResource(R.string.dolby_on_with_profile, activeProfileName)
+                    else -> stringResource(R.string.dolby_on)
+                }
+                val outputDeviceText = if (enabled) {
+                    stringResource(
+                        if (success.isOnSpeaker) R.string.dolby_output_speaker else R.string.dolby_output_headphones
+                    )
+                } else {
+                    null
+                }
+                val outputDeviceIcon = if (enabled) {
+                    if (success.isOnSpeaker) Icons.Rounded.Speaker else Icons.Rounded.Headphones
+                } else {
+                    null
+                }
+                DolbyMainCard(
+                    enabled = enabled,
+                    onEnabledChange = { viewModel.setDolbyEnabled(it) },
+                    statusText = statusText,
+                    outputDeviceText = outputDeviceText,
+                    outputDeviceIcon = outputDeviceIcon,
+                )
+            }
+        },
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
@@ -184,49 +197,17 @@ private fun ModernDolbySettingsContent(
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
-    val profileEntries = stringArrayResource(R.array.dolby_profile_entries)
-    val profileValues = stringArrayResource(R.array.dolby_profile_values)
-    val activeProfileIndex = profileValues.indexOfFirst { it.toIntOrNull() == state.settings.currentProfile }
-    val activeProfileName = profileEntries.getOrElse(activeProfileIndex.coerceAtLeast(0)) { "" }
-
-    val statusText = if (state.settings.enabled && activeProfileName.isNotEmpty()) {
-        stringResource(R.string.dolby_on_with_profile, activeProfileName)
-    } else {
-        stringResource(if (state.settings.enabled) R.string.dolby_on else R.string.dolby_off)
-    }
-    val outputDeviceText = stringResource(
-        if (state.isOnSpeaker) R.string.dolby_output_speaker else R.string.dolby_output_headphones
-    )
-    val outputDeviceIcon = if (state.isOnSpeaker) Icons.Rounded.Speaker else Icons.Rounded.Headphones
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(
             start = 20.dp,
-            top = 8.dp,
+            top = 32.dp,
             end = 20.dp,
             bottom = 16.dp + bottomPadding,
         ),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        item {
-            DolbyPageHeading(
-                title = stringResource(R.string.dolby_title),
-                subtitle = stringResource(R.string.dolby_summary),
-            )
-        }
-
-        item {
-            DolbyMainCard(
-                enabled = state.settings.enabled,
-                onEnabledChange = { viewModel.setDolbyEnabled(it) },
-                statusText = statusText,
-                outputDeviceText = outputDeviceText,
-                outputDeviceIcon = outputDeviceIcon,
-            )
-        }
-
         item {
             NotificationListenerPermissionCard()
         }

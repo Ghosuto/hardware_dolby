@@ -65,6 +65,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
@@ -93,28 +96,15 @@ fun ProfileSelector(
         }
     }
 
-    ModernSettingsCard(
-        title = stringResource(R.string.dolby_profile_title),
-        icon = Icons.Rounded.Headphones,
-        modifier = modifier,
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        DolbySectionLabel(stringResource(R.string.dolby_profile_title))
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            options.firstOrNull { it.first == 0 }?.let { (value, name) ->
-                ProfileTile(
-                    title = name,
-                    icon = Icons.Rounded.AutoAwesome,
-                    selected = currentProfile == value,
-                    onClick = { selectProfile(value) },
-                    modifier = Modifier.fillMaxWidth(),
-                    subtitle = stringResource(R.string.dolby_profile_dynamic_summary),
-                )
-            }
-
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val readableWidth = maxWidth / LocalDensity.current.fontScale
                 val columns = when {
@@ -122,32 +112,73 @@ fun ProfileSelector(
                     readableWidth >= 240.dp -> 2
                     else -> 1
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    options.filter { it.first != 0 }.chunked(columns).forEach { row ->
+                // With an odd number of profiles, Dynamic takes the full-width
+                // row so the remaining profiles pair up evenly below it.
+                val profileValues = options.map { it.first }
+                val rows = if (columns > 1 && profileValues.size % columns != 0) {
+                    buildList {
+                        add(listOf(profileValues.first()))
+                        addAll(profileValues.drop(1).chunked(columns))
+                    }
+                } else {
+                    profileValues.chunked(columns)
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    rows.forEachIndexed { rowIndex, row ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            row.forEach { (value, name) ->
+                            row.forEachIndexed { colIndex, value ->
+                                val name = options.first { it.first == value }.second
                                 ProfileTile(
                                     title = name,
                                     icon = profileIconFor(value),
                                     selected = currentProfile == value,
                                     onClick = { selectProfile(value) },
+                                    shape = connectedTileShape(
+                                        row = rowIndex,
+                                        col = colIndex,
+                                        rowCount = rows.size,
+                                        columnCount = row.size,
+                                    ),
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
                                 )
                             }
-                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
             }
         }
     }
+}
+
+fun connectedTileShape(
+    row: Int,
+    col: Int,
+    rowCount: Int,
+    columnCount: Int,
+    outerCorner: Dp = 20.dp,
+    edgeCorner: Dp = 12.dp,
+    innerCorner: Dp = 4.dp,
+): RoundedCornerShape {
+    fun corner(outerRow: Boolean, outerColumn: Boolean) = when {
+        outerRow && outerColumn -> outerCorner
+        outerRow || outerColumn -> edgeCorner
+        else -> innerCorner
+    }
+
+    return RoundedCornerShape(
+        topStart = corner(row == 0, col == 0),
+        topEnd = corner(row == 0, col == columnCount - 1),
+        bottomStart = corner(row == rowCount - 1, col == 0),
+        bottomEnd = corner(row == rowCount - 1, col == columnCount - 1),
+    )
 }
 
 fun profileIconFor(profileValue: Int): ImageVector = when (profileValue) {
@@ -165,9 +196,9 @@ private fun ProfileTile(
     title: String,
     icon: ImageVector,
     selected: Boolean,
+    shape: RoundedCornerShape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -177,17 +208,8 @@ private fun ProfileTile(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "profile_press",
     )
-    val cornerRadius by animateDpAsState(
-        targetValue = when {
-            pressed -> 14.dp
-            selected -> 28.dp
-            else -> 20.dp
-        },
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "profile_corner",
-    )
     val containerColor by animateColorAsState(
-        targetValue = if (selected) colors.primary else colors.surfaceContainerHigh,
+        targetValue = if (selected) colors.primary else colors.surfaceContainer,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "profile_container",
     )
@@ -206,64 +228,34 @@ private fun ProfileTile(
                 scaleY = scale
             }
             .semantics { role = Role.RadioButton },
-        shape = RoundedCornerShape(cornerRadius),
+        shape = shape,
         color = containerColor,
         contentColor = contentColor,
         interactionSource = interactionSource,
     ) {
-        if (subtitle != null) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ProfileIcon(icon, selected)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (selected) contentColor.copy(alpha = 0.88f) else colors.onSurfaceVariant,
-                    )
-                }
-                ProfileSelectionMark(selected)
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .heightIn(min = 104.dp)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ProfileIcon(icon, selected)
-                    ProfileSelectionMark(selected)
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
-            }
+        Column(
+            modifier = Modifier
+                .heightIn(min = 96.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        ) {
+            ProfileIcon(icon, selected)
+            Text(
+                text = title,
+                style = if (selected) MaterialTheme.typography.titleSmallEmphasized
+                else MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
 private fun ProfileIcon(icon: ImageVector, selected: Boolean) {
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "profile_icon_bg"
-    )
     val tintColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.onPrimary
@@ -282,21 +274,17 @@ private fun ProfileIcon(icon: ImageVector, selected: Boolean) {
         label = "profile_icon_scale"
     )
 
-    Surface(
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
         modifier = Modifier
-            .size(38.dp)
+            .size(26.dp)
             .graphicsLayer {
                 scaleX = iconScale
                 scaleY = iconScale
             },
-        shape = RoundedCornerShape(13.dp),
-        color = bgColor,
-        contentColor = tintColor,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-        }
-    }
+        tint = tintColor,
+    )
 }
 
 @Composable

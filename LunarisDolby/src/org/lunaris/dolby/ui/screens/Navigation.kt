@@ -98,17 +98,17 @@ fun MainPagerScreen(
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 when (page) {
-                    0 -> ModernDolbySettingsScreen(
+                    0 -> LunarisDolbyScreen(
                         viewModel = dolbyViewModel,
                         navController = navController,
                         bottomPadding = toolbarBottomPadding,
                     )
-                    1 -> ModernEqualizerScreen(
+                    1 -> EqualizerScreen(
                         viewModel = equalizerViewModel,
                         navController = navController,
                         bottomPadding = toolbarBottomPadding,
                     )
-                    2 -> ModernAdvancedSettingsScreen(
+                    2 -> LunarisSettingsScreen(
                         viewModel = dolbyViewModel,
                         navController = navController,
                         bottomPadding = toolbarBottomPadding,
@@ -185,14 +185,14 @@ fun DolbyNavHost(
                 )
             )
 
-            AppProfileScreen(
+            PerAppAudioProfilesScreen(
                 viewModel = appProfileViewModel,
                 navController = navController
             )
         }
 
         composable(Screen.ImportExport.route) {
-            PresetImportExportScreen(
+            ImportExportPresetsScreen(
                 viewModel = equalizerViewModel,
                 navController = navController
             )
