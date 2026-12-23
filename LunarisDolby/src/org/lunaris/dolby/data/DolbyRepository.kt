@@ -86,37 +86,40 @@ class DolbyRepository(private val context: Context) : AutoCloseable {
         try {
             val prefs = getProfilePrefs(profile)
             
-            val ieqPreset = prefs.getString(DolbyConstants.PREF_IEQ, "0")?.toIntOrNull() ?: 0
-            dolbyEffect.setDapParameter(DsParam.IEQ_PRESET, ieqPreset, profile)
-            
-            val hpVirtualizer = prefs.getBoolean(DolbyConstants.PREF_HP_VIRTUALIZER, false)
-            dolbyEffect.setDapParameter(DsParam.HEADPHONE_VIRTUALIZER, hpVirtualizer, profile)
-            
-            val spkVirtualizer = prefs.getBoolean(DolbyConstants.PREF_SPK_VIRTUALIZER, false)
-            dolbyEffect.setDapParameter(DsParam.SPEAKER_VIRTUALIZER, spkVirtualizer, profile)
-            
-            if (stereoWideningSupported) {
-                val stereoWidening = prefs.getInt(DolbyConstants.PREF_STEREO_WIDENING, 32)
-                dolbyEffect.setDapParameter(DsParam.STEREO_WIDENING_AMOUNT, stereoWidening, profile)
+            prefs.getString(DolbyConstants.PREF_IEQ, null)?.toIntOrNull()?.let {
+                dolbyEffect.setDapParameter(DsParam.IEQ_PRESET, it, profile)
             }
             
-            val dialogueEnabled = prefs.getBoolean(DolbyConstants.PREF_DIALOGUE, false)
-            dolbyEffect.setDapParameter(DsParam.DIALOGUE_ENHANCER_ENABLE, dialogueEnabled, profile)
+            applySavedBoolean(prefs, DolbyConstants.PREF_HP_VIRTUALIZER, DsParam.HEADPHONE_VIRTUALIZER, profile)
+            applySavedBoolean(prefs, DolbyConstants.PREF_SPK_VIRTUALIZER, DsParam.SPEAKER_VIRTUALIZER, profile)
             
-            val dialogueAmount = prefs.getInt(DolbyConstants.PREF_DIALOGUE_AMOUNT, 6)
-            dolbyEffect.setDapParameter(DsParam.DIALOGUE_ENHANCER_AMOUNT, dialogueAmount, profile)
+            if (stereoWideningSupported) {
+                applySavedInt(prefs, DolbyConstants.PREF_STEREO_WIDENING, DsParam.STEREO_WIDENING_AMOUNT, profile)
+            }
             
-            val bassEnabled = prefs.getBoolean(DolbyConstants.PREF_BASS, false)
-            dolbyEffect.setDapParameter(DsParam.BASS_ENHANCER_ENABLE, bassEnabled, profile)
+            applySavedBoolean(prefs, DolbyConstants.PREF_DIALOGUE, DsParam.DIALOGUE_ENHANCER_ENABLE, profile)
+            applySavedInt(prefs, DolbyConstants.PREF_DIALOGUE_AMOUNT, DsParam.DIALOGUE_ENHANCER_AMOUNT, profile)
+            applySavedBoolean(prefs, DolbyConstants.PREF_BASS, DsParam.BASS_ENHANCER_ENABLE, profile)
             
             if (volumeLevelerSupported) {
-                val volumeLeveler = prefs.getBoolean(DolbyConstants.PREF_VOLUME, false)
-                dolbyEffect.setDapParameter(DsParam.VOLUME_LEVELER_ENABLE, volumeLeveler, profile)
+                applySavedBoolean(prefs, DolbyConstants.PREF_VOLUME, DsParam.VOLUME_LEVELER_ENABLE, profile)
             }
             
             DolbyConstants.dlog(TAG, "Successfully restored all settings for profile $profile")
         } catch (e: Exception) {
             DolbyConstants.dlog(TAG, "Failed to restore profile settings: ${e.message}")
+        }
+    }
+
+    private fun applySavedBoolean(prefs: SharedPreferences, key: String, param: DsParam, profile: Int) {
+        if (prefs.contains(key)) {
+            dolbyEffect.setDapParameter(param, prefs.getBoolean(key, false), profile)
+        }
+    }
+
+    private fun applySavedInt(prefs: SharedPreferences, key: String, param: DsParam, profile: Int) {
+        if (prefs.contains(key)) {
+            dolbyEffect.setDapParameter(param, prefs.getInt(key, 0), profile)
         }
     }
 
